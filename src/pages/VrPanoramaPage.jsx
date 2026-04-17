@@ -25,14 +25,15 @@ export default function VrPanoramaPage() {
           }
         />
 
-        <div className="card-grid is-four">
+        <div className="card-grid is-three">
           {cases.map((item) => (
             <ShowcaseCard
               action={cardActions.vr}
-              accent="blue"
+              accent={item.accent}
               badge={item.category}
               description={item.description}
               href={item.link}
+              icon={item.icon}
               image={item.cover}
               key={item.id}
               title={item.title}
@@ -40,7 +41,7 @@ export default function VrPanoramaPage() {
           ))}
         </div>
 
-        {cases.length === 0 ? <div className="empty-state">该分类暂无案例</div> : null}
+        {cases.length === 0 ? <div className="empty-state">该分类暂时没有案例。</div> : null}
       </section>
     </SiteShell>
   );

@@ -8,16 +8,21 @@ export default function FilterTabs({ current, items, onChange, accent = "blue" }
       >
         全部
       </button>
-      {items.map((item) => (
-        <button
-          className={`filter-tab ${current === item.slug ? `is-${accent}` : ""}`}
-          key={item.slug}
-          onClick={() => onChange(item.slug)}
-          type="button"
-        >
-          {item.label}
-        </button>
-      ))}
+      {items.map((item) => {
+        const Icon = item.icon;
+
+        return (
+          <button
+            className={`filter-tab ${current === item.slug ? `is-${accent}` : ""}`}
+            key={item.slug}
+            onClick={() => onChange(item.slug)}
+            type="button"
+          >
+            {Icon ? <Icon size={16} /> : null}
+            {item.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

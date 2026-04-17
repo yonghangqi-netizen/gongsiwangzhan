@@ -6,8 +6,8 @@ export default function NotFoundPage() {
     <SiteShell>
       <section className="shell detail-empty">
         <span className="eyebrow">404</span>
-        <h1>页面尚未创建</h1>
-        <p>当前前端页面已覆盖主页、案例列表、案例详情、新闻详情与关于我们。</p>
+        <h1>页面暂未创建</h1>
+        <p>当前前端已经覆盖首页、列表页、案例详情页、新闻详情页和关于我们页面。</p>
         <Link className="button-primary" to="/">
           返回首页
         </Link>

@@ -4,7 +4,6 @@ import { NewsCard, ShowcaseCard } from "../components/Cards.jsx";
 import SectionHeader from "../components/SectionHeader.jsx";
 import SiteShell from "../components/SiteShell.jsx";
 import {
-  cardActions,
   homeHero,
   newsItems,
   sectionMeta,
@@ -12,6 +11,13 @@ import {
   twinCases,
   vrCases
 } from "../data/siteData.js";
+
+const vrCompactTags = {
+  scenic: ["漫游导览", "热点讲解"],
+  realestate: ["空间展示", "远程看房"],
+  exhibition: ["展厅漫游", "内容讲解"],
+  campus: ["校园导览", "品牌展示"]
+};
 
 export default function HomePage() {
   return (
@@ -51,13 +57,16 @@ export default function HomePage() {
         <div className="card-grid is-three">
           {vrCases.slice(0, 3).map((item) => (
             <ShowcaseCard
-              action={cardActions.vr}
-              accent="blue"
+              accent={item.accent}
               badge={item.category}
+              compact
               description={item.description}
               href={item.link}
+              hideAction
+              hideIcon
               image={item.cover}
               key={item.id}
+              tags={vrCompactTags[item.categorySlug]}
               title={item.title}
             />
           ))}
@@ -76,13 +85,15 @@ export default function HomePage() {
           <div className="card-grid is-three">
             {twinCases.slice(0, 3).map((item) => (
               <ShowcaseCard
-                action={cardActions.twin}
-                accent="violet"
+                accent={item.accent}
                 badge={item.category}
+                compact
                 description={item.description}
+                hideAction
+                hideIcon
+                hideTags
                 image={item.cover}
                 key={item.id}
-                tags={item.tags}
                 title={item.title}
                 to={`/digital-twin/${item.id}`}
               />
@@ -110,14 +121,14 @@ export default function HomePage() {
         <div className="shell future-strip">
           <div>
             <span className="eyebrow">Next Phase</span>
-            <h2>下一阶段直接进入接口、CMS 与数据库建设。</h2>
+            <h2>前端外观已进入细化阶段，下一步可继续衔接接口、CMS 与数据库建设。</h2>
           </div>
           <div className="future-items">
             {socialProof.map((item) => {
               const Icon = item.icon;
               return (
-                <article className="future-card" key={item.title}>
-                  <div className="future-icon">
+                <article className={`future-card is-${item.accent}`} key={item.title}>
+                  <div className={`future-icon is-${item.accent}`}>
                     <Icon size={18} />
                   </div>
                   <h3>{item.title}</h3>

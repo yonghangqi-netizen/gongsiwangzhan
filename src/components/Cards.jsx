@@ -4,35 +4,62 @@ import { Link } from "react-router-dom";
 export function ShowcaseCard({
   accent = "blue",
   badge,
+  compact = false,
   title,
   description,
+  hideAction = false,
+  hideIcon = false,
+  hideTags = false,
   image,
   action,
   to,
   href,
-  tags
+  tags,
+  icon: Icon
 }) {
+  const cardClassName = `showcase-card is-${accent}${compact ? " is-compact" : ""}`;
   const body = (
     <>
       <div className="showcase-media">
-        <img alt={title} src={image} />
-        <div className={`showcase-media-glow is-${accent}`} />
-      </div>
-      <div className="showcase-body">
-        {badge ? <span className={`pill is-${accent}`}>{badge}</span> : null}
-        <h3>{title}</h3>
-        {description ? <p>{description}</p> : null}
-        {tags?.length ? (
-          <div className="tag-row">
+        {compact && tags?.length && !hideTags ? (
+          <div className="showcase-media-tag-row">
             {tags.map((tag) => (
-              <span className="tag" key={tag}>
+              <span className="showcase-media-tag" key={tag}>
                 {tag}
               </span>
             ))}
           </div>
         ) : null}
-        {action ? (
-          <div className="card-action">
+        <img alt={title} src={image} />
+        <div className={`showcase-media-glow is-${accent}`} />
+      </div>
+      <div className="showcase-body">
+        <div className="card-topline">
+          {badge ? (
+            <span className={`pill is-${accent}`}>
+              {Icon ? <Icon size={14} /> : null}
+              {badge}
+            </span>
+          ) : null}
+          {Icon && !hideIcon ? (
+            <span className={`showcase-card-icon is-${accent}`}>
+              <Icon size={16} />
+            </span>
+          ) : null}
+        </div>
+        <h3>{title}</h3>
+        {description ? <p>{description}</p> : null}
+        {tags?.length && !hideTags && !compact ? (
+          <div className="tag-row">
+            {tags.map((tag) => (
+              <span className={`tag is-${accent}`} key={tag}>
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {action && !hideAction ? (
+          <div className={`card-action is-${accent}`}>
             <span>{action}</span>
             {href ? <ExternalLink size={15} /> : <ArrowRight size={15} />}
           </div>
@@ -43,7 +70,7 @@ export function ShowcaseCard({
 
   if (to) {
     return (
-      <Link className={`showcase-card is-${accent}`} to={to}>
+      <Link className={cardClassName} to={to}>
         {body}
       </Link>
     );
@@ -52,7 +79,7 @@ export function ShowcaseCard({
   if (href) {
     return (
       <a
-        className={`showcase-card is-${accent}`}
+        className={cardClassName}
         href={href}
         rel="noreferrer"
         target="_blank"
@@ -62,21 +89,32 @@ export function ShowcaseCard({
     );
   }
 
-  return <article className={`showcase-card is-${accent}`}>{body}</article>;
+  return <article className={cardClassName}>{body}</article>;
 }
 
 export function NewsCard({ item, featured = false }) {
+  const Icon = item.icon;
+
   return (
-    <Link className={`news-card ${featured ? "is-featured" : ""}`} to={`/news/${item.id}`}>
+    <Link
+      className={`news-card is-${item.accent} ${featured ? "is-featured" : ""}`}
+      to={`/news/${item.id}`}
+    >
       <div className="showcase-media">
         <img alt={item.title} src={item.cover} />
-        <div className="showcase-media-glow is-cyan" />
+        <div className={`showcase-media-glow is-${item.accent}`} />
       </div>
       <div className="showcase-body">
-        <span className="news-date">{item.date}</span>
+        <div className="news-card-topline">
+          <span className={`pill is-${item.accent}`}>
+            {Icon ? <Icon size={14} /> : null}
+            {item.category}
+          </span>
+          <span className="news-date">{item.date}</span>
+        </div>
         <h3>{item.title}</h3>
         <p>{item.summary}</p>
-        <div className="card-action">
+        <div className={`card-action is-${item.accent}`}>
           <span>阅读详情</span>
           <ArrowRight size={15} />
         </div>

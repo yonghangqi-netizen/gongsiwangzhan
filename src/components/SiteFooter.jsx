@@ -17,7 +17,7 @@ export default function SiteFooter() {
             <span className="brand-wordmark">{siteName}</span>
           </div>
           <p>
-            专注于VR全景与数字孪生技术，为企业提供沉浸式数字化解决方案。
+            专注 VR 全景、数字孪生与三维可视化，用更完整的空间叙事和交互体验承载品牌与业务内容。
           </p>
           <div className="footer-facts">
             {quickFacts.map((fact) => (

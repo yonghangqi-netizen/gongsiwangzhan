@@ -10,6 +10,8 @@ import {
 } from "../data/siteData.js";
 
 export default function AboutPage() {
+  const accentOrder = ["blue", "violet", "emerald", "amber"];
+
   return (
     <SiteShell>
       <PageBanner {...pageBanners.about} />
@@ -22,11 +24,13 @@ export default function AboutPage() {
         </div>
 
         <div className="stats-grid">
-          {aboutStats.map((item) => {
+          {aboutStats.map((item, index) => {
             const Icon = item.icon;
+            const accent = accentOrder[index % accentOrder.length];
+
             return (
               <article className="stat-card" key={item.label}>
-                <span className="intro-icon is-blue">
+                <span className={`intro-icon is-${accent}`}>
                   <Icon size={22} />
                 </span>
                 <strong>{item.value}</strong>
@@ -48,7 +52,7 @@ export default function AboutPage() {
               const Icon = item.icon;
               return (
                 <article className="feature-card" key={item.title}>
-                  <span className="intro-icon is-blue">
+                  <span className={`intro-icon is-${item.accent}`}>
                     <Icon size={22} />
                   </span>
                   <h3>{item.title}</h3>
@@ -88,7 +92,7 @@ export default function AboutPage() {
               const Icon = item.icon;
               return (
                 <article className="contact-card" key={item.label}>
-                  <span className="intro-icon is-blue">
+                  <span className={`intro-icon is-${item.accent}`}>
                     <Icon size={22} />
                   </span>
                   <h3>{item.label}</h3>

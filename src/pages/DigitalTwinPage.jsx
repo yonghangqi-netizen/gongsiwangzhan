@@ -26,13 +26,14 @@ export default function DigitalTwinPage() {
           }
         />
 
-        <div className="card-grid is-four">
+        <div className="card-grid is-three">
           {cases.map((item) => (
             <ShowcaseCard
               action={cardActions.twin}
-              accent="violet"
+              accent={item.accent}
               badge={item.category}
               description={item.description}
+              icon={item.icon}
               image={item.cover}
               key={item.id}
               tags={item.tags}
@@ -42,7 +43,7 @@ export default function DigitalTwinPage() {
           ))}
         </div>
 
-        {cases.length === 0 ? <div className="empty-state">该分类暂无案例</div> : null}
+        {cases.length === 0 ? <div className="empty-state">该分类暂时没有案例。</div> : null}
       </section>
     </SiteShell>
   );
