@@ -46,45 +46,37 @@
 
 ```txt
 .
-├─ public/
-│  └─ media/
-│     ├─ demo/
-│     │  └─ banners/         # 下载到本地的 Demo Banner
-│     └─ uploads/            # 后台上传图片
-├─ server/
-│  ├─ app.js                 # Express 应用装配
-│  ├─ index.js               # 服务启动入口
-│  ├─ init.js                # 数据库初始化脚本
-│  ├─ data/
-│  │  └─ demoSeed.js         # Demo 种子数据
-│  ├─ db/
-│  │  ├─ database.js         # SQLite 连接与迁移
-│  │  └─ seed.js             # 首次初始化与种子数据落库
-│  ├─ middleware/
-│  │  └─ auth.js             # 后台鉴权中间件
-│  ├─ routes/
-│  │  ├─ adminApi.js         # 后台管理 API
-│  │  ├─ adminAuth.js        # 后台登录 API
-│  │  └─ publicApi.js        # 前台公共 API
-│  ├─ services/
-│  │  ├─ assetService.js     # Banner 下载
-│  │  └─ cmsService.js       # 数据读写服务
-│  └─ utils/
-│     ├─ security.js         # 密码与 JWT
-│     └─ time.js             # 时间工具
-├─ src/
-│  ├─ admin/                 # 后台管理前端
-│  │  ├─ components/
+├─ api/
+│  ├─ server/
+│  │  ├─ app.js              # Express 应用装配
+│  │  ├─ index.js            # API 服务启动入口
+│  │  ├─ init.js             # 数据库初始化脚本
+│  │  ├─ data/
+│  │  ├─ db/
+│  │  ├─ middleware/
+│  │  ├─ routes/
+│  │  ├─ scripts/
+│  │  ├─ services/
+│  │  └─ utils/
+│  └─ tmp/
+│     └─ site-admin.sqlite   # SQLite 数据库文件
+├─ web/
+│  ├─ public/
+│  │  └─ media/
+│  │     ├─ demo/            # Demo Banner / 静态媒体
+│  │     ├─ imported/        # 导入的全景封面
+│  │     └─ uploads/         # 后台上传图片
+│  ├─ src/
+│  │  ├─ admin/              # 后台管理前端
+│  │  ├─ components/         # 前台通用组件
+│  │  ├─ context/
+│  │  ├─ data/
 │  │  ├─ pages/
-│  │  └─ services/
-│  ├─ components/            # 前台通用组件
-│  ├─ data/                  # 当前前台静态数据（后续逐步 API 化）
-│  ├─ pages/                 # 前台页面
-│  └─ styles/
-│     ├─ global.css
-│     └─ admin.css
-├─ tmp/
-│  └─ site-admin.sqlite      # SQLite 数据库文件
+│  │  ├─ services/
+│  │  ├─ styles/
+│  │  └─ utils/
+│  ├─ index.html
+│  └─ vite.config.js
 └─ README.md
 ```
 
@@ -120,7 +112,7 @@
 SQLite 数据库默认位置：
 
 ```txt
-tmp/site-admin.sqlite
+api/tmp/site-admin.sqlite
 ```
 
 当前表结构包括：
@@ -182,6 +174,12 @@ npm run dev:api
 
 ```bash
 npm run build
+```
+
+构建产物输出到：
+
+```txt
+web/dist
 ```
 
 生产方式启动：

@@ -28,8 +28,9 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const rootDir = path.resolve(__dirname, "../..");
-const uploadDir = path.join(rootDir, "public", "media", "uploads");
+const apiDir = path.resolve(__dirname, "../..");
+const repoDir = path.resolve(apiDir, "..");
+const uploadDir = path.join(repoDir, "web", "public", "media", "uploads");
 
 fs.mkdirSync(uploadDir, { recursive: true });
 

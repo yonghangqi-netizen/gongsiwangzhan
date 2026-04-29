@@ -10,9 +10,10 @@ from urllib.parse import urlparse
 import requests
 
 
-ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = ROOT / "tmp" / "site-admin.sqlite"
-PUBLIC_DIR = ROOT / "public" / "media" / "imported" / "panorama"
+API_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = API_ROOT.parent
+DB_PATH = API_ROOT / "tmp" / "site-admin.sqlite"
+PUBLIC_DIR = REPO_ROOT / "web" / "public" / "media" / "imported" / "panorama"
 JSON_URL = "https://www.sxlingpai.com/case/vr_cases.json"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 

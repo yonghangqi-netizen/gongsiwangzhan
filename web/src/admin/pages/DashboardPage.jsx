@@ -60,7 +60,7 @@ export default function DashboardPage() {
         .join(" / ")
     : "内容类型 0";
 
-  const storageSummary = storage.databaseFile || "tmp\\site-admin.sqlite";
+  const storageSummary = storage.databaseFile || "api\\tmp\\site-admin.sqlite";
 
   return (
     <Stack gap="lg">

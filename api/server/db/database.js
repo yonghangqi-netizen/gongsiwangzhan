@@ -7,8 +7,8 @@ import { seedDatabase } from "./seed.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const rootDir = path.resolve(__dirname, "../..");
-const dbPath = path.join(rootDir, "tmp", "site-admin.sqlite");
+const apiDir = path.resolve(__dirname, "../..");
+const dbPath = path.join(apiDir, "tmp", "site-admin.sqlite");
 
 fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 

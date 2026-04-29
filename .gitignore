@@ -1,6 +1,8 @@
 node_modules
 dist
+web/dist
 tmp
+api/tmp/deploy
 .DS_Store
 .env
 npm-debug.log*
@@ -9,6 +11,14 @@ yarn-error.log*
 pnpm-debug.log*
 dev-server.out.log
 dev-server.err.log
+.dev-api.log
+.dev-web.log
+dev-session.log
+dev.err.log
+dev.out.log
+.playwright-mcp/
+chi_sim.traineddata
+eng.traineddata
 .playwright-cli/
 local-*.png
 ref-*.png

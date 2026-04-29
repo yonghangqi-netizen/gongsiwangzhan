@@ -9,9 +9,10 @@ import publicApiRouter from "./routes/publicApi.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const rootDir = path.resolve(__dirname, "..");
-const distDir = path.join(rootDir, "dist");
-const publicDir = path.join(rootDir, "public");
+const apiDir = path.resolve(__dirname, "..");
+const repoDir = path.resolve(apiDir, "..");
+const distDir = path.join(repoDir, "web", "dist");
+const publicDir = path.join(repoDir, "web", "public");
 
 export async function createServer() {
   await initializeDatabase();

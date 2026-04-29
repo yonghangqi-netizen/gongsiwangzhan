@@ -882,6 +882,6 @@ export function getPublicContentDetail(id) {
 
 export function getStorageInfo() {
   return {
-    databaseFile: path.join("tmp", "site-admin.sqlite")
+    databaseFile: path.join("api", "tmp", "site-admin.sqlite")
   };
 }
