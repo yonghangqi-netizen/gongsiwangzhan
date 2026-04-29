@@ -1,25 +1,49 @@
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { navigation, siteName } from "../data/siteData.js";
+import { useSiteContent } from "../context/SiteContentContext.jsx";
 
 export default function SiteHeader() {
   const [openMenu, setOpenMenu] = useState(false);
   const [dropdown, setDropdown] = useState(null);
   const location = useLocation();
+  const { navigationTree, siteSettings } = useSiteContent();
+
+  const navigation = navigationTree?.length ? navigationTree : [];
+  const brandName = siteSettings?.siteName || "Site";
+
+  function hasChildren(item) {
+    return Array.isArray(item?.children) && item.children.length > 0;
+  }
+
+  function shouldShowChildNavigation(item) {
+    return hasChildren(item) && item.path !== "/vr-panorama";
+  }
+
+  function getChildPath(parent, child) {
+    if (child.path) {
+      return child.path;
+    }
+
+    return `${parent.path}?category=${child.slug}`;
+  }
 
   const activePath = useMemo(() => {
     if (location.pathname === "/") return "/";
     return navigation.find((item) => item.path !== "/" && location.pathname.startsWith(item.path))
       ?.path;
-  }, [location.pathname]);
+  }, [location.pathname, navigation]);
 
   return (
     <header className="site-header">
       <div className="shell nav-shell">
         <Link className="brand" to="/">
-          <span className="brand-badge">VR</span>
-          <span className="brand-wordmark">{siteName}</span>
+          {siteSettings?.logoUrl ? (
+            <img alt={brandName} className="brand-logo" src={siteSettings.logoUrl} />
+          ) : (
+            <span className="brand-badge">VR</span>
+          )}
+          <span className="brand-wordmark">{brandName}</span>
         </Link>
 
         <nav className="desktop-nav">
@@ -27,7 +51,7 @@ export default function SiteHeader() {
             <div
               className="nav-item-wrap"
               key={item.path}
-              onMouseEnter={() => setDropdown(item.children ? item.path : null)}
+              onMouseEnter={() => setDropdown(shouldShowChildNavigation(item) ? item.path : null)}
               onMouseLeave={() => setDropdown(null)}
             >
               <NavLink
@@ -35,16 +59,16 @@ export default function SiteHeader() {
                 to={item.path}
               >
                 <span>{item.label}</span>
-                {item.children ? <ChevronDown size={16} /> : null}
+                {shouldShowChildNavigation(item) ? <ChevronDown size={16} /> : null}
               </NavLink>
 
-              {item.children && dropdown === item.path ? (
+              {shouldShowChildNavigation(item) && dropdown === item.path ? (
                 <div className="nav-dropdown">
                   {item.children.map((child) => (
                     <NavLink
                       className="nav-dropdown-link"
                       key={child.slug}
-                      to={`${item.path}?category=${child.slug}`}
+                      to={getChildPath(item, child)}
                     >
                       {child.label}
                     </NavLink>
@@ -73,7 +97,7 @@ export default function SiteHeader() {
                 <NavLink
                   className={`mobile-nav-link ${activePath === item.path ? "is-active" : ""}`}
                   onClick={() => {
-                    if (!item.children) {
+                    if (!shouldShowChildNavigation(item)) {
                       setOpenMenu(false);
                     }
                   }}
@@ -81,14 +105,14 @@ export default function SiteHeader() {
                 >
                   {item.label}
                 </NavLink>
-                {item.children ? (
+                {shouldShowChildNavigation(item) ? (
                   <div className="mobile-nav-children">
                     {item.children.map((child) => (
                       <NavLink
                         className="mobile-nav-child"
                         key={child.slug}
                         onClick={() => setOpenMenu(false)}
-                        to={`${item.path}?category=${child.slug}`}
+                        to={getChildPath(item, child)}
                       >
                         {child.label}
                       </NavLink>

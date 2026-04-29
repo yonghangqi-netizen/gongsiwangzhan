@@ -6,7 +6,9 @@ export function ShowcaseCard({
   badge,
   compact = false,
   title,
+  singleLineTitle = false,
   description,
+  singleLineDescription = false,
   hideAction = false,
   hideIcon = false,
   hideTags = false,
@@ -15,12 +17,30 @@ export function ShowcaseCard({
   to,
   href,
   tags,
-  icon: Icon
+  icon: Icon,
+  mediaFit = "cover",
+  mediaRatio
 }) {
-  const cardClassName = `showcase-card is-${accent}${compact ? " is-compact" : ""}`;
+  const cardClassName = `showcase-card is-${accent}${compact ? " is-compact" : ""}${mediaFit === "contain" ? " has-media-contain" : ""}${singleLineTitle ? " has-single-line-title" : ""}${singleLineDescription ? " has-single-line-description" : ""}`;
+  const showTopTagRow = !compact && mediaFit === "contain" && tags?.length;
+  const showMediaMeta = !compact && mediaFit === "contain" && (badge || (Icon && !hideIcon));
   const body = (
     <>
-      <div className="showcase-media">
+      <div className="showcase-media" style={mediaRatio ? { aspectRatio: mediaRatio } : undefined}>
+        {showMediaMeta ? (
+          <div className="showcase-media-meta">
+            {badge ? (
+              <span className={`pill is-${accent}`}>
+                {Icon && !hideIcon ? <Icon size={12} /> : null}
+                {badge}
+              </span>
+            ) : Icon && !hideIcon ? (
+              <span className={`pill is-${accent}`}>
+                <Icon size={12} />
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         {compact && tags?.length && !hideTags ? (
           <div className="showcase-media-tag-row">
             {tags.map((tag) => (
@@ -30,26 +50,37 @@ export function ShowcaseCard({
             ))}
           </div>
         ) : null}
-        <img alt={title} src={image} />
+        <img alt={title} src={image} style={{ objectFit: mediaFit }} />
         <div className={`showcase-media-glow is-${accent}`} />
       </div>
       <div className="showcase-body">
-        <div className="card-topline">
-          {badge ? (
-            <span className={`pill is-${accent}`}>
-              {Icon ? <Icon size={14} /> : null}
-              {badge}
-            </span>
-          ) : null}
-          {Icon && !hideIcon ? (
-            <span className={`showcase-card-icon is-${accent}`}>
-              <Icon size={16} />
-            </span>
-          ) : null}
-        </div>
+        {!showMediaMeta ? (
+          <div className="card-topline">
+            {badge ? (
+              <span className={`pill is-${accent}`}>
+                {Icon ? <Icon size={14} /> : null}
+                {badge}
+              </span>
+            ) : null}
+            {Icon && !hideIcon ? (
+              <span className={`showcase-card-icon is-${accent}`}>
+                <Icon size={16} />
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {showTopTagRow ? (
+          <div className="tag-row tag-row--above-title">
+            {tags.map((tag) => (
+              <span className={`tag is-${accent}`} key={tag}>
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
         <h3>{title}</h3>
         {description ? <p>{description}</p> : null}
-        {tags?.length && !hideTags && !compact ? (
+        {tags?.length && !hideTags && !compact && !showTopTagRow ? (
           <div className="tag-row">
             {tags.map((tag) => (
               <span className={`tag is-${accent}`} key={tag}>

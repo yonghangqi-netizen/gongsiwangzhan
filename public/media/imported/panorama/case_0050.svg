@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <circle cx="1030" cy="120" r="220" fill="rgba(255,255,255,0.08)"/>
+  <circle cx="160" cy="690" r="260" fill="rgba(255,255,255,0.05)"/>
+  <text x="90" y="150" fill="rgba(255,255,255,0.72)" font-size="34" font-family="Microsoft YaHei, PingFang SC, sans-serif">高教</text>
+  <foreignObject x="84" y="220" width="1032" height="420">
+    <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Microsoft YaHei, PingFang SC, sans-serif; color: white; font-size: 64px; font-weight: 700; line-height: 1.25; word-break: break-word;">
+      学大教育补习学校
+    </div>
+  </foreignObject>
+  <text x="90" y="728" fill="rgba(255,255,255,0.62)" font-size="28" font-family="Microsoft YaHei, PingFang SC, sans-serif">该案例未获取到外部预览图，已使用标题封面卡作为匹配封面。</text>
+</svg>

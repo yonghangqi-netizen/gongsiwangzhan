@@ -1,73 +1,144 @@
-# 视景数科官网项目
+# 凌派信息官网 / CMS 项目
 
-## 当前开发进度
+## 当前进度
 
-当前阶段已经完成：
+当前项目已进入“前台完成基础视觉 + 后台与 API 开发启动”的阶段。
 
-- 基于设计图完成官网前端第一版视觉还原
-- 按原网站结构完成主要页面的前端实现
-- 首页 Banner 已按设计图持续细化，保留沉浸式视觉方向
-- 首页与各内页的 Banner 和正文过渡已做弱边界处理，增强沉浸感
-- 已从原站提取并复用关键 Banner 资源与主要内容数据
-- 已搭建 Node.js 项目骨架，便于后续继续开发接口和数据库
+已完成：
 
-当前阶段尚未完成：
+- 官网前台页面第一阶段视觉实现
+- 首页、分页、详情页的沉浸式 Banner 与卡片比例细化
+- Express 后端骨架拆分为模块化结构
+- SQLite 数据库初始化与 Demo 数据落库
+- Demo Banner 下载到本地公共目录
+- 后台独立登录页
+- 后台仪表盘
+- 后台导航管理
+- 后台模板管理
+- 后台 Banner 管理
+- 后台内容管理
+- 富文本编辑器基础版
+- 图片上传接口基础版
 
-- 后端业务接口
-- 数据库设计与落库
-- 后台管理系统
-- 内容编辑、发布、鉴权、文件上传等功能
+当前仍在持续迭代：
 
-## Git 版本信息
+- 前台改为正式消费公共 API
+- 后台表单与交互继续细化
+- 上传媒体库、内容联动与校验增强
+- 更完整的权限、发布流与数据约束
 
-- 当前版本号：`v0.1.0`
-- 当前阶段备注：官网前端第一阶段已完成，已具备继续开发接口和数据库的基础
-- Git 工具版本：`2.50.1.windows.1`
+## 版本信息
 
-## 已实现页面
-
-- 首页 `/`
-- VR全景 `/vr-panorama`
-- 数字孪生 `/digital-twin`
-- 数字孪生详情 `/digital-twin/:id`
-- 新闻资讯 `/news`
-- 新闻详情 `/news/:id`
-- 关于我们 `/about`
+- 当前版本号：`v0.2.0`
+- 当前提交备注：沉浸式前端视觉细化，并启动后台 API / CMS 基础开发
+- 默认后台 Demo 账号：`admin / Admin@123456`
 
 ## 技术栈
 
-- 前端：React + Vite + React Router
-- 后端骨架：Express
-- 运行环境：Node.js
+- 前台：React + Vite + React Router
+- 后台管理：React + Vite + React Router
+- 服务端：Express
+- 数据库：SQLite（`better-sqlite3`）
+- 鉴权：JWT
+- 上传：Multer
 
-## 当前项目结构
+## 项目结构
 
 ```txt
 .
-├─ server/                 # Node.js 服务端骨架
+├─ public/
+│  └─ media/
+│     ├─ demo/
+│     │  └─ banners/         # 下载到本地的 Demo Banner
+│     └─ uploads/            # 后台上传图片
+├─ server/
+│  ├─ app.js                 # Express 应用装配
+│  ├─ index.js               # 服务启动入口
+│  ├─ init.js                # 数据库初始化脚本
+│  ├─ data/
+│  │  └─ demoSeed.js         # Demo 种子数据
+│  ├─ db/
+│  │  ├─ database.js         # SQLite 连接与迁移
+│  │  └─ seed.js             # 首次初始化与种子数据落库
+│  ├─ middleware/
+│  │  └─ auth.js             # 后台鉴权中间件
+│  ├─ routes/
+│  │  ├─ adminApi.js         # 后台管理 API
+│  │  ├─ adminAuth.js        # 后台登录 API
+│  │  └─ publicApi.js        # 前台公共 API
+│  ├─ services/
+│  │  ├─ assetService.js     # Banner 下载
+│  │  └─ cmsService.js       # 数据读写服务
+│  └─ utils/
+│     ├─ security.js         # 密码与 JWT
+│     └─ time.js             # 时间工具
 ├─ src/
-│  ├─ components/          # 导航、页脚、卡片、Banner 等公共组件
-│  ├─ data/                # 当前静态站点数据
-│  ├─ pages/               # 页面级组件
-│  └─ styles/              # 全局样式
-├─ design/                 # 设计截图参考
-├─ dist/                   # 当前前端构建产物
+│  ├─ admin/                 # 后台管理前端
+│  │  ├─ components/
+│  │  ├─ pages/
+│  │  └─ services/
+│  ├─ components/            # 前台通用组件
+│  ├─ data/                  # 当前前台静态数据（后续逐步 API 化）
+│  ├─ pages/                 # 前台页面
+│  └─ styles/
+│     ├─ global.css
+│     └─ admin.css
+├─ tmp/
+│  └─ site-admin.sqlite      # SQLite 数据库文件
 └─ README.md
 ```
 
-## 关键文件说明
+## 后台设计说明
 
-- [src/data/siteData.js](D:\gongsiwangz\src\data\siteData.js)
-  当前站点的 Banner、导航、案例、新闻、关于我们等静态数据来源
+后台当前采用“前后端分离、同仓库维护”的方式：
 
-- [src/pages/HomePage.jsx](D:\gongsiwangz\src\pages\HomePage.jsx)
-  首页实现，当前 Banner 已按设计图做多轮调整
+- 前台页面走 `/`
+- 后台页面走 `/admin/*`
+- 后台 API 走 `/api/admin/*`
+- 前台公共 API 走 `/api/public/*`
 
-- [src/styles/global.css](D:\gongsiwangz\src\styles\global.css)
-  全站视觉系统、首屏氛围、页面间过渡和响应式规则
+当前后台数据模型重点覆盖：
 
-- [server/index.js](D:\gongsiwangz\server\index.js)
-  服务端入口，当前用于托管前端构建结果和预留 API 扩展入口
+- 导航管理（支持父子层级）
+- Banner 管理
+- 模板管理
+- 内容管理
+  - 全景内容
+  - 案例内容
+  - 新闻内容
+- 首页推荐 / 置顶控制
+- 富文本正文
+- 封面图 / 缩略图
+
+说明：
+
+- 你提到的“各导航内卡片子类”，当前用“子导航”统一承接，这样结构更干净，前台分页与后台配置也更一致。
+- 案例详情页与新闻详情页当前共用“通用详情模板”思路。
+
+## 数据库说明
+
+SQLite 数据库默认位置：
+
+```txt
+tmp/site-admin.sqlite
+```
+
+当前表结构包括：
+
+- `users`
+- `media`
+- `templates`
+- `navigations`
+- `banners`
+- `contents`
+
+首轮 Demo 数据包含：
+
+- 默认管理员账号
+- 站点主导航与子导航
+- 模板定义
+- 本地 Banner
+- VR / 案例 / 新闻 Demo 内容
 
 ## 本地启动
 
@@ -77,7 +148,13 @@
 npm install
 ```
 
-开发模式启动：
+初始化数据库：
+
+```bash
+npm run db:init
+```
+
+同时启动前后端开发环境：
 
 ```bash
 npm run dev
@@ -85,10 +162,23 @@ npm run dev
 
 默认地址：
 
-- 前端开发服务：`http://localhost:5173`
+- 前台开发服务：`http://localhost:5173`
 - 后端服务：`http://localhost:3000`
+- 后台登录页：`http://localhost:5173/admin/login`
 
-构建生产版本：
+只启动前端：
+
+```bash
+npm run dev:web
+```
+
+只启动后端：
+
+```bash
+npm run dev:api
+```
+
+构建生产包：
 
 ```bash
 npm run build
@@ -100,79 +190,41 @@ npm run build
 npm run start
 ```
 
-## 热更新开发方式
+## 当前已提供的 API
 
-如果你希望一边改代码，一边实时看前端效果，请直接使用：
+公共 API：
 
-```bash
-npm run dev
-```
+- `GET /api/health`
+- `GET /api/public/navigation`
+- `GET /api/public/home`
+- `GET /api/public/contents`
+- `GET /api/public/contents/:id`
 
-这个命令会同时启动：
+后台 API：
 
-- Vite 前端开发服务，支持前端热更新
-- Node.js 后端开发服务
-
-你在开发时应优先打开：
-
-- `http://localhost:5173`
-
-这里是前端热更新页面。你修改下面这些文件时，浏览器会自动刷新或局部热更新：
-
-- `src/pages/*`
-- `src/components/*`
-- `src/styles/global.css`
-- `src/data/siteData.js`
-
-如果你只想单独看前端热更新，也可以使用：
-
-```bash
-npm run dev:web
-```
-
-如果你只想单独启动后端开发服务，可以使用：
-
-```bash
-npm run dev:api
-```
-
-注意：
-
-- `http://localhost:3000` 更适合服务端接口联调
-- `npm run build` 只在需要打生产包时使用
-- 平时调页面样式和交互，不需要每次打包
-
-## 当前开发原则
-
-当前采取的是“先前端、后接口、再数据库”的推进方式：
-
-1. 先把所有页面效果和视觉结构做完整
-2. 再把静态数据替换成接口
-3. 最后落数据库和后台管理
-
-这样做的好处是：
-
-- 可以先确认设计图和页面体验
-- 避免后端接口反复跟着视觉调整返工
-- 后续接 CMS、案例管理、新闻管理会更顺
+- `POST /api/admin/auth/login`
+- `GET /api/admin/auth/me`
+- `GET /api/admin/bootstrap`
+- `GET /api/admin/dashboard`
+- `GET/POST/PUT/DELETE /api/admin/templates`
+- `GET/POST/PUT/DELETE /api/admin/navigations`
+- `GET/PUT /api/admin/banners`
+- `GET/POST/PUT/DELETE /api/admin/contents`
+- `GET /api/admin/media`
+- `POST /api/admin/media/upload`
+- `GET /api/admin/meta`
 
 ## 下一阶段建议
 
-建议按下面顺序继续：
+建议下一轮按下面顺序继续：
 
-1. 明确案例、新闻、关于我们等内容模型
-2. 设计数据库表结构
-3. 开发 Express 接口
-4. 将 `src/data/siteData.js` 中的静态数据替换为接口请求
-5. 增加后台管理和内容维护能力
+1. 前台页面改为消费 `/api/public/*`
+2. 后台内容表单增加更多校验与联动
+3. 媒体库管理页独立出来
+4. 增加关于我们、首页模块配置、SEO 配置
+5. 增加账户管理、角色权限
+6. 增加发布流、草稿箱、回收站
 
-## 当前状态结论
+## 备注
 
-当前仓库已经具备：
-
-- 可运行的官网前端
-- 可继续扩展的 Node.js 服务端骨架
-- 已整理好的页面内容结构
-- 能直接进入接口和数据库开发的基础
-
-当前最适合继续做的工作不是再重搭项目，而是直接进入后端接口与数据模型阶段。
+当前这版后台已经可以作为第一轮可运行原型继续扩展，不需要重搭结构，下一步直接在现有骨架上做数据打通和交互细化即可。

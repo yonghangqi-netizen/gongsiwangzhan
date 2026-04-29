@@ -1,24 +1,29 @@
 import { Link } from "react-router-dom";
-import {
-  contacts,
-  footerServices,
-  navigation,
-  quickFacts,
-  siteName
-} from "../data/siteData.js";
+import { useSiteContent } from "../context/SiteContentContext.jsx";
 
 export default function SiteFooter() {
+  const { navigationTree, siteSettings } = useSiteContent();
+  const quickLinks = (navigationTree || []).filter((item) => item?.path);
+  const quickFacts = siteSettings?.quickFacts || [];
+  const footerServices = siteSettings?.footerServices || [];
+  const contacts = siteSettings?.contacts || [];
+
   return (
     <footer className="site-footer">
       <div className="shell footer-grid">
         <div className="footer-intro">
           <div className="brand footer-brand">
-            <span className="brand-badge">VR</span>
-            <span className="brand-wordmark">{siteName}</span>
+            {siteSettings?.logoUrl ? (
+              <img alt={siteSettings.siteName} className="brand-logo" src={siteSettings.logoUrl} />
+            ) : (
+              <span className="brand-badge">VR</span>
+            )}
+            <div className="footer-brand-copy">
+              <span className="brand-wordmark">{siteSettings?.siteName}</span>
+              <span className="footer-company-name">{siteSettings?.companyName}</span>
+            </div>
           </div>
-          <p>
-            专注 VR 全景、数字孪生与三维可视化，用更完整的空间叙事和交互体验承载品牌与业务内容。
-          </p>
+          <p>{siteSettings?.footerText || siteSettings?.siteDescription}</p>
           <div className="footer-facts">
             {quickFacts.map((fact) => (
               <div className="footer-fact" key={fact.label}>
@@ -32,7 +37,7 @@ export default function SiteFooter() {
         <div>
           <h3>快速导航</h3>
           <ul className="footer-links">
-            {navigation.map((item) => (
+            {quickLinks.map((item) => (
               <li key={item.path}>
                 <Link to={item.path}>{item.label}</Link>
               </li>
@@ -57,12 +62,16 @@ export default function SiteFooter() {
                 {item.label}：{item.value}
               </li>
             ))}
+            {siteSettings?.contactHours ? <li>服务时间：{siteSettings.contactHours}</li> : null}
           </ul>
         </div>
       </div>
 
       <div className="shell footer-copy">
-        <p>© 2026 {siteName} 版权所有 | 京ICP备XXXXXXXX号</p>
+        <p>
+          {siteSettings?.copyrightText}
+          {siteSettings?.icpText ? ` | ${siteSettings.icpText}` : ""}
+        </p>
       </div>
     </footer>
   );
