@@ -1,6 +1,19 @@
 const SESSION_KEY = "vr_digital_admin_session";
+export const ADMIN_SESSION_EVENT = "vr-digital-admin-session-updated";
+
+function createEmptySession() {
+  return { token: "", user: null };
+}
+
+function notifySessionChange() {
+  window.dispatchEvent(new Event(ADMIN_SESSION_EVENT));
+}
 
 function readResponseBody(response, body) {
+  if (response.status === 401) {
+    clearAdminSession();
+  }
+
   if (response.ok) {
     return body;
   }
@@ -11,18 +24,24 @@ function readResponseBody(response, body) {
 
 export function getAdminSession() {
   try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) || '{"token":"","user":null}');
+    const parsed = JSON.parse(localStorage.getItem(SESSION_KEY) || '{"token":"","user":null}');
+    return {
+      token: parsed?.token || "",
+      user: parsed?.user || null
+    };
   } catch {
-    return { token: "", user: null };
+    return createEmptySession();
   }
 }
 
 export function setAdminSession(session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  notifySessionChange();
 }
 
 export function clearAdminSession() {
   localStorage.removeItem(SESSION_KEY);
+  notifySessionChange();
 }
 
 export async function apiRequest(path, options = {}) {
@@ -54,6 +73,18 @@ export async function login(username, password) {
 
   setAdminSession(response);
   return response;
+}
+
+export async function fetchAdminProfile() {
+  const user = await apiRequest("/api/admin/auth/me");
+  const current = getAdminSession();
+  const nextSession = {
+    ...current,
+    user
+  };
+
+  setAdminSession(nextSession);
+  return nextSession;
 }
 
 export async function uploadMedia(file, title = "") {

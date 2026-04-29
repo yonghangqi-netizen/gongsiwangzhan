@@ -110,7 +110,7 @@ export default function AdminLayout({ user, onLogout, siteSettings }) {
         </AppShell.Navbar>
 
         <AppShell.Main className="admin-main-area">
-          <div className="admin-page-shell">
+          <div className={`admin-page-shell ${location.pathname === "/admin/content" ? "admin-page-shell--content" : ""}`}>
             <Outlet />
           </div>
         </AppShell.Main>

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CalendarDays, Layers3, Tags } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ExternalLink, Layers3, Mail, Phone, Share2, Tags } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { ShowcaseCard } from "../components/Cards.jsx";
 import SiteShell from "../components/SiteShell.jsx";
+import { setDocumentMetadata } from "../utils/seo.js";
 import {
   buildNavigationMaps,
   fetchPublicContentDetail,
@@ -13,7 +14,7 @@ import { useSiteContent } from "../context/SiteContentContext.jsx";
 
 export default function DigitalTwinDetailPage() {
   const { id } = useParams();
-  const { navigationTree } = useSiteContent();
+  const { navigationTree, siteSettings } = useSiteContent();
   const navigationMaps = useMemo(() => buildNavigationMaps(navigationTree), [navigationTree]);
   const rootNavigation = useMemo(
     () => navigationTree.find((item) => item.path === "/digital-twin") || null,
@@ -25,6 +26,7 @@ export default function DigitalTwinDetailPage() {
   const [relatedItems, setRelatedItems] = useState([]);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,7 +87,55 @@ export default function DigitalTwinDetailPage() {
     };
   }, [id, navigationMaps]);
 
+  useEffect(() => {
+    if (!copied) {
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => setCopied(false), 2200);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  useEffect(() => {
+    if (!item) {
+      return undefined;
+    }
+
+    return setDocumentMetadata({
+      title: `${item.title} | ${siteSettings?.siteName || "站点"}`,
+      description: item.summary || item.subtitle || siteSettings?.seoDescription || "",
+      keywords: item.tags?.length ? item.tags.join(",") : siteSettings?.seoKeywords || ""
+    });
+  }, [item, siteSettings]);
+
+  const contactItems = useMemo(
+    () =>
+      [
+        siteSettings?.contactPhone
+          ? { icon: Phone, label: "电话咨询", value: siteSettings.contactPhone, href: `tel:${siteSettings.contactPhone}` }
+          : null,
+        siteSettings?.contactEmail
+          ? { icon: Mail, label: "邮件沟通", value: siteSettings.contactEmail, href: `mailto:${siteSettings.contactEmail}` }
+          : null
+      ].filter(Boolean),
+    [siteSettings]
+  );
   const DetailIcon = item?.icon;
+
+  async function handleShare() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      const input = document.createElement("input");
+      input.value = window.location.href;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      document.body.removeChild(input);
+      setCopied(true);
+    }
+  }
 
   if (loading && !item) {
     return (
@@ -143,12 +193,33 @@ export default function DigitalTwinDetailPage() {
                 {item.tags.join(" / ")}
               </span>
             ) : null}
+            <button
+              className={`share-chip is-${item.accent} ${copied ? "is-copied" : ""}`}
+              onClick={handleShare}
+              type="button"
+            >
+              {copied ? <Check size={16} /> : <Share2 size={16} />}
+              {copied ? "链接已复制" : "分享案例"}
+            </button>
           </div>
 
           {item.summary ? (
             <div className="detail-block">
               <h2 className={`detail-heading is-${item.accent}`}>项目概述</h2>
               <p className="detail-lead">{item.summary}</p>
+            </div>
+          ) : null}
+
+          {item.tags?.length ? (
+            <div className="detail-block">
+              <h2 className={`detail-heading is-${item.accent}`}>项目标签</h2>
+              <div className="detail-tag-cloud">
+                {item.tags.map((tag) => (
+                  <span className={`tag is-${item.accent}`} key={tag}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
             </div>
           ) : null}
 
@@ -162,6 +233,43 @@ export default function DigitalTwinDetailPage() {
             ) : (
               <p>{item.subtitle || "暂无项目详情内容。"}</p>
             )}
+          </div>
+
+          <div className={`detail-cta is-${item.accent}`}>
+            <div className="detail-cta-copy">
+              <span className="mini-label">方案延展</span>
+              <h3 className="detail-cta-title">想把类似方案落到你的业务场景里？</h3>
+              <p>
+                {siteSettings?.siteName || "我们"}
+                可以继续协助梳理需求、场景建模和交互展示方式，把案例页进一步转成可执行的项目方案。
+              </p>
+            </div>
+            {contactItems.length ? (
+              <div className="detail-cta-grid">
+                {contactItems.map(({ icon: Icon, label, value, href }) => (
+                  <a className="detail-contact-card" href={href} key={label}>
+                    <span className={`section-icon is-${item.accent}`}>
+                      <Icon size={18} />
+                    </span>
+                    <div>
+                      <strong>{label}</strong>
+                      <span>{value}</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            ) : null}
+            <div className="detail-cta-actions">
+              <Link className="button-secondary" to="/about">
+                查看服务能力
+              </Link>
+              {item.externalUrl ? (
+                <a className="button-secondary" href={item.externalUrl} rel="noreferrer" target="_blank">
+                  查看外部演示
+                  <ExternalLink size={16} />
+                </a>
+              ) : null}
+            </div>
           </div>
 
           <div className="detail-divider" />
@@ -193,6 +301,7 @@ export default function DigitalTwinDetailPage() {
               />
             ))}
           </div>
+          {!relatedItems.length ? <div className="detail-related-empty">更多项目案例正在持续整理中。</div> : null}
         </article>
       </section>
     </SiteShell>

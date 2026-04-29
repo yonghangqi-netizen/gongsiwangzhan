@@ -4,7 +4,12 @@ import { Notifications } from "@mantine/notifications";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AdminLayout from "./components/AdminLayout.jsx";
 import { adminTheme } from "./theme.js";
-import { clearAdminSession, getAdminSession } from "./services/adminApi.js";
+import {
+  ADMIN_SESSION_EVENT,
+  clearAdminSession,
+  fetchAdminProfile,
+  getAdminSession
+} from "./services/adminApi.js";
 import { readPublicJson } from "../services/publicApi.js";
 import BannerManagerPage from "./pages/BannerManagerPage.jsx";
 import ContentManagerPage from "./pages/ContentManagerPage.jsx";
@@ -17,6 +22,7 @@ import TemplateManagerPage from "./pages/TemplateManagerPage.jsx";
 export default function AdminApp() {
   const location = useLocation();
   const [session, setSession] = useState(() => getAdminSession());
+  const [authReady, setAuthReady] = useState(() => !getAdminSession().token);
   const [siteSettings, setSiteSettings] = useState({
     siteName: "站点",
     companyName: "",
@@ -26,8 +32,54 @@ export default function AdminApp() {
   useEffect(() => {
     const sync = () => setSession(getAdminSession());
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    window.addEventListener(ADMIN_SESSION_EVENT, sync);
+
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(ADMIN_SESSION_EVENT, sync);
+    };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function verifySession() {
+      if (!session.token) {
+        if (active) {
+          setAuthReady(true);
+        }
+        return;
+      }
+
+      setAuthReady(false);
+
+      try {
+        const nextSession = await fetchAdminProfile();
+
+        if (!active) {
+          return;
+        }
+
+        setSession(nextSession);
+      } catch {
+        if (!active) {
+          return;
+        }
+
+        setSession(getAdminSession());
+      } finally {
+        if (active) {
+          setAuthReady(true);
+        }
+      }
+    }
+
+    verifySession();
+
+    return () => {
+      active = false;
+    };
+  }, [session.token]);
 
   useEffect(() => {
     let active = true;
@@ -87,6 +139,20 @@ export default function AdminApp() {
   function handleLogout() {
     clearAdminSession();
     setSession({ token: "", user: null });
+  }
+
+  if (!authReady) {
+    return (
+      <MantineProvider defaultColorScheme="light" theme={adminTheme}>
+        <div className="admin-login-shell">
+          <div className="admin-login-grid">
+            <div className="admin-login-copy">
+              正在验证登录状态…
+            </div>
+          </div>
+        </div>
+      </MantineProvider>
+    );
   }
 
   if (!isAuthenticated && location.pathname !== "/admin/login") {

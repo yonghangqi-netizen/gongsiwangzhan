@@ -3,17 +3,17 @@ import {
   ActionIcon,
   Alert,
   AspectRatio,
-  Badge,
   Button,
-  Divider,
   Drawer,
   FileButton,
   Group,
   Image,
   NumberInput,
+  Paper,
   ScrollArea,
   Select,
   SimpleGrid,
+  Skeleton,
   Stack,
   Switch,
   Table,
@@ -30,6 +30,8 @@ import {
   IconPhotoUp,
   IconPlus,
   IconRefresh,
+  IconSearch,
+  IconSparkles,
   IconTrash
 } from "@tabler/icons-react";
 import AdminPageHeader from "../components/AdminPageHeader.jsx";
@@ -39,14 +41,21 @@ import {
   formatDateTime,
   getLabel,
   homeSectionLabels,
-  statusLabels
+  statusLabels,
+  summarizeHtml
 } from "../config.js";
 import { apiRequest, uploadMedia } from "../services/adminApi.js";
 import { getPublicContentHref } from "../../services/publicApi.js";
 import SimplePagination from "../../components/SimplePagination.jsx";
 import { clampPage, getPageCount, paginateItems } from "../../utils/pagination.js";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 8;
+
+const editorSections = [
+  { value: "basic", label: "基础", description: "标题、归属、封面与标签" },
+  { value: "body", label: "正文", description: "正文内容与排版" },
+  { value: "publish", label: "发布", description: "状态、推荐与排序" }
+];
 
 const accentByType = {
   panorama: "blue",
@@ -231,6 +240,17 @@ function getContentSortTimestamp(item) {
   );
 }
 
+function getContentSnapshot(item) {
+  return summarizeHtml(item?.summary || item?.bodyHtml || "") || "暂无摘要";
+}
+
+function getContentMetaSummary(item) {
+  const subtitle = String(item?.subtitle || "").trim();
+  const summary = getContentSnapshot(item);
+
+  return subtitle || summary || "暂无摘要";
+}
+
 function PinGlyph(props) {
   return (
     <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" {...props}>
@@ -253,6 +273,10 @@ function RecommendGlyph(props) {
   );
 }
 
+function getEditorSectionMeta(value) {
+  return editorSections.find((item) => item.value === value) || editorSections[0];
+}
+
 export default function ContentManagerPage() {
   const [contents, setContents] = useState([]);
   const [navigationFlat, setNavigationFlat] = useState([]);
@@ -266,6 +290,7 @@ export default function ContentManagerPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
+  const [editorSection, setEditorSection] = useState("basic");
 
   async function loadData(nextType = filterType) {
     setLoading(true);
@@ -303,23 +328,20 @@ export default function ContentManagerPage() {
     [meta]
   );
 
-  const navigationOptions = useMemo(
-    () => {
-      const byId = new Map(navigationFlat.map((item) => [String(item.id), item]));
+  const navigationOptions = useMemo(() => {
+    const byId = new Map(navigationFlat.map((item) => [String(item.id), item]));
 
-      return navigationFlat
-        .filter((item) => item.contentType === form.type)
-        .map((item) => {
-          const parent = item.parentId ? byId.get(String(item.parentId)) : null;
+    return navigationFlat
+      .filter((item) => item.contentType === form.type)
+      .map((item) => {
+        const parent = item.parentId ? byId.get(String(item.parentId)) : null;
 
-          return {
-            value: String(item.id),
-            label: parent ? `${parent.label} / ${item.label}` : item.label
-          };
-        });
-    },
-    [form.type, navigationFlat]
-  );
+        return {
+          value: String(item.id),
+          label: parent ? `${parent.label} / ${item.label}` : item.label
+        };
+      });
+  }, [form.type, navigationFlat]);
 
   const visibleContents = useMemo(() => {
     const normalizedKeyword = keyword.trim().toLowerCase();
@@ -348,11 +370,25 @@ export default function ContentManagerPage() {
       return Number(right.id || 0) - Number(left.id || 0);
     });
   }, [contents, keyword]);
+
   const totalPages = useMemo(() => getPageCount(visibleContents.length, PAGE_SIZE), [visibleContents.length]);
   const currentPage = useMemo(() => clampPage(page, totalPages), [page, totalPages]);
   const pagedContents = useMemo(
     () => paginateItems(visibleContents, currentPage, PAGE_SIZE),
     [currentPage, visibleContents]
+  );
+
+  const publishedCount = useMemo(
+    () => visibleContents.filter((item) => item.status === "published").length,
+    [visibleContents]
+  );
+  const pinnedCount = useMemo(
+    () => visibleContents.filter((item) => item.isPinned).length,
+    [visibleContents]
+  );
+  const recommendedCount = useMemo(
+    () => visibleContents.filter((item) => item.isRecommended).length,
+    [visibleContents]
   );
 
   const recommendedAccent = useMemo(
@@ -363,15 +399,12 @@ export default function ContentManagerPage() {
     () => getRecommendedHomeSection(form.type, form.navigationId, navigationFlat),
     [form.navigationId, form.type, navigationFlat]
   );
-  const recommendedTemplateCode = useMemo(
-    () => getRecommendedTemplateCode(form.type),
-    [form.type]
-  );
-
+  const recommendedTemplateCode = useMemo(() => getRecommendedTemplateCode(form.type), [form.type]);
   const effectiveCoverUrl = useMemo(
     () => form.coverUrl || form.thumbnailUrl || extractFirstImageUrl(form.bodyHtml),
     [form.bodyHtml, form.coverUrl, form.thumbnailUrl]
   );
+  const currentEditorSection = useMemo(() => getEditorSectionMeta(editorSection), [editorSection]);
 
   useEffect(() => {
     setPage(1);
@@ -397,10 +430,12 @@ export default function ContentManagerPage() {
       homeSection: current.isRecommended ? getRecommendedHomeSection(current.type, "", navigationFlat) : "",
       templateCode: getRecommendedTemplateCode(current.type)
     }));
-  }, [form.navigationId, navigationOptions]);
+  }, [form.navigationId, navigationOptions, navigationFlat]);
 
   function startCreate() {
     setActiveId(null);
+    setError("");
+    setEditorSection("basic");
     setForm({
       ...emptyForm,
       templateCode: getRecommendedTemplateCode(emptyForm.type),
@@ -413,6 +448,8 @@ export default function ContentManagerPage() {
     try {
       const detail = await apiRequest(`/api/admin/contents/${id}`);
       setActiveId(id);
+      setError("");
+      setEditorSection("basic");
       setForm(contentToForm(detail, navigationFlat));
       setDrawerOpened(true);
     } catch (loadError) {
@@ -423,11 +460,7 @@ export default function ContentManagerPage() {
   function handleTypeChange(nextType) {
     setForm((current) => {
       const incomingType = nextType || "case";
-      const nextRecommended = getRecommendedAccent(
-        incomingType,
-        current.navigationId,
-        navigationFlat
-      );
+      const nextRecommended = getRecommendedAccent(incomingType, current.navigationId, navigationFlat);
 
       return {
         ...current,
@@ -443,11 +476,7 @@ export default function ContentManagerPage() {
 
   function handleNavigationChange(nextNavigationId) {
     setForm((current) => {
-      const nextRecommended = getRecommendedAccent(
-        current.type,
-        nextNavigationId || "",
-        navigationFlat
-      );
+      const nextRecommended = getRecommendedAccent(current.type, nextNavigationId || "", navigationFlat);
 
       return {
         ...current,
@@ -554,11 +583,11 @@ export default function ContentManagerPage() {
   }
 
   return (
-    <Stack gap="lg">
+    <Stack className="admin-content-page" gap="lg">
       <AdminPageHeader
         eyebrow="Content"
         title="内容管理"
-        description="统一维护全景、案例、新闻内容，并支持置顶、推荐、封面和富文本详情。"
+        description="保持熟悉的列表入口，同时把编辑压缩成更克制的抽屉工作面板。"
         actions={
           <Group gap="sm">
             <Button leftSection={<IconRefresh size={16} />} onClick={() => loadData()} variant="default">
@@ -577,386 +606,419 @@ export default function ContentManagerPage() {
         </Alert>
       ) : null}
 
-      <div className="admin-toolbar admin-toolbar--single admin-toolbar--filters">
-        <div className="admin-toolbar-group">
-          <div className="admin-filter-tabs" role="tablist">
-            {filterOptions.map((item) => (
-              <button
-                className={`admin-filter-tab ${filterType === item.value ? "is-active" : ""}`}
-                key={item.value || "all"}
-                onClick={async () => {
-                  setFilterType(item.value);
-                  await loadData(item.value);
-                }}
-                type="button"
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+      <section className="admin-content-workbench admin-content-workbench--table">
+        <Paper className="admin-surface admin-surface--compact admin-content-table-surface" p="lg">
+          <div className="admin-content-table-shell">
+            <div className="admin-content-workbench-head admin-content-workbench-head--compact admin-content-workbench-head--table">
+              <div className="admin-content-workbench-copy">
+                <Text className="admin-content-kicker">Content list</Text>
+                <Text className="admin-content-workbench-title">列表主视图</Text>
+              </div>
 
-          <TextInput
-            className="admin-toolbar-search"
-            onChange={(event) => setKeyword(event.target.value)}
-            placeholder="搜索标题、摘要、标签或所属导航"
-            value={keyword}
-          />
-        </div>
+              <div className="admin-content-stats admin-content-stats--compact" role="list">
+                <div className="admin-content-stat admin-content-stat--compact" role="listitem">
+                  <span>全部</span>
+                  <strong>{visibleContents.length}</strong>
+                </div>
+                <div className="admin-content-stat admin-content-stat--compact" role="listitem">
+                  <span>已发布</span>
+                  <strong>{publishedCount}</strong>
+                </div>
+                <div className="admin-content-stat admin-content-stat--compact" role="listitem">
+                  <span>置顶</span>
+                  <strong>{pinnedCount}</strong>
+                </div>
+                <div className="admin-content-stat admin-content-stat--compact" role="listitem">
+                  <span>推荐</span>
+                  <strong>{recommendedCount}</strong>
+                </div>
+              </div>
+            </div>
 
-        <Text className="admin-toolbar-count" size="sm">
-          共 {visibleContents.length} 条
-        </Text>
-      </div>
+            <div className="admin-toolbar admin-toolbar--single admin-toolbar--filters admin-content-toolbar">
+              <div className="admin-toolbar-group admin-toolbar-group--content">
+                <div className="admin-filter-tabs" role="tablist">
+                  {filterOptions.map((item) => (
+                    <button
+                      className={`admin-filter-tab ${filterType === item.value ? "is-active" : ""}`}
+                      key={item.value || "all"}
+                      onClick={async () => {
+                        setFilterType(item.value);
+                        await loadData(item.value);
+                      }}
+                      type="button"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
 
-      <div className="admin-list-shell">
-          <Table className="admin-table--compact" miw={980}>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>内容</Table.Th>
-                <Table.Th>类型</Table.Th>
-                <Table.Th>所属导航</Table.Th>
-                <Table.Th>状态</Table.Th>
-                <Table.Th>更新时间</Table.Th>
-                <Table.Th>操作</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {loading ? (
-                Array.from({ length: 6 }).map((_, index) => (
-                  <Table.Tr key={index}>
-                    <Table.Td colSpan={6}>
-                      <Text c="dimmed" size="sm">
-                        正在加载内容...
-                      </Text>
-                    </Table.Td>
-                  </Table.Tr>
-                ))
-              ) : (
-                pagedContents.map((item) => {
-                  return (
-                    <Table.Tr key={item.id}>
-                      <Table.Td>
-                        <div className="admin-title-inline">
-                          <Text className="admin-title-text" size="sm">
-                            {item.title}
-                          </Text>
-                          {item.isPinned ? (
-                            <span className="admin-title-flag is-pinned" title="置顶">
-                              <PinGlyph className="admin-title-flag-icon" />
-                            </span>
-                          ) : null}
-                          {item.isRecommended ? (
-                            <span className="admin-title-flag is-recommended" title="推荐">
-                              <RecommendGlyph className="admin-title-flag-icon" />
-                            </span>
-                          ) : null}
-                        </div>
-                      </Table.Td>
+                <TextInput
+                  className="admin-toolbar-search admin-toolbar-search--content"
+                  leftSection={<IconSearch size={16} />}
+                  onChange={(event) => setKeyword(event.target.value)}
+                  placeholder="搜索标题、摘要、标签或所属导航"
+                  value={keyword}
+                />
+              </div>
 
-                      <Table.Td>
-                        <Text className="admin-meta-text" size="sm">
-                          {getLabel(contentTypeLabels, item.type, item.type)}
-                        </Text>
-                      </Table.Td>
+              <Text className="admin-toolbar-count" size="sm">
+                第 {currentPage} / {Math.max(totalPages, 1)} 页
+              </Text>
+            </div>
 
-                      <Table.Td>{item.navigationLabel || "-"}</Table.Td>
-
-                      <Table.Td>
-                        <Text c={item.status === "published" ? "teal.7" : "gray.6"} fw={600} size="sm">
-                          {getLabel(statusLabels, item.status, item.status)}
-                        </Text>
-                      </Table.Td>
-
-                      <Table.Td>{formatDateTime(item.updatedAt)}</Table.Td>
-
-                      <Table.Td>
-                        <Group className="admin-content-actions" gap={2} wrap="nowrap">
-                          <ActionIcon
-                            aria-label="编辑内容"
-                            color="blue"
-                            onClick={() => editContent(item.id)}
-                            variant="subtle"
-                          >
-                            <IconEdit size={16} />
-                          </ActionIcon>
-                          <ActionIcon
-                            aria-label="预览内容"
-                            component="a"
-                            color="gray"
-                            href={getPublicContentHref(item, navigationFlat)}
-                            rel="noreferrer"
-                            target="_blank"
-                            variant="subtle"
-                          >
-                            <IconEye size={16} />
-                          </ActionIcon>
-                          <ActionIcon
-                            aria-label="删除内容"
-                            color="red"
-                            onClick={() => handleDelete(item.id, item.title)}
-                            variant="subtle"
-                          >
-                            <IconTrash size={16} />
-                          </ActionIcon>
-                        </Group>
-                      </Table.Td>
+            <div className="admin-content-table-region">
+              <ScrollArea className="admin-content-table-scroll" offsetScrollbars scrollbarSize={6}>
+                <Table className="admin-list-shell" miw={980} verticalSpacing="sm">
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>内容</Table.Th>
+                      <Table.Th>类型</Table.Th>
+                      <Table.Th>所属导航</Table.Th>
+                      <Table.Th>状态</Table.Th>
+                      <Table.Th>更新时间</Table.Th>
+                      <Table.Th style={{ width: 132 }}>操作</Table.Th>
                     </Table.Tr>
-                  );
-                })
-              )}
-            </Table.Tbody>
-          </Table>
-      </div>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {loading ? (
+                      Array.from({ length: PAGE_SIZE }).map((_, index) => (
+                        <Table.Tr key={index}>
+                          <Table.Td colSpan={6}>
+                            <Skeleton height={28} radius="md" />
+                          </Table.Td>
+                        </Table.Tr>
+                      ))
+                    ) : pagedContents.length ? (
+                      pagedContents.map((item) => (
+                        <Table.Tr key={item.id}>
+                          <Table.Td>
+                            <div className="admin-inline-cell">
+                              <div className="admin-title-inline">
+                                <Text className="admin-title-text" fw={600} size="sm">
+                                  {item.title}
+                                </Text>
+                                {item.isPinned ? (
+                                  <span className="admin-title-flag is-pinned" title="置顶">
+                                    <PinGlyph className="admin-title-flag-icon" />
+                                  </span>
+                                ) : null}
+                                {item.isRecommended ? (
+                                  <span className="admin-title-flag is-recommended" title="推荐">
+                                    <RecommendGlyph className="admin-title-flag-icon" />
+                                  </span>
+                                ) : null}
+                              </div>
+                              <Text c="dimmed" lineClamp={1} size="xs">
+                                #{item.id} · {getContentMetaSummary(item)}
+                              </Text>
+                            </div>
+                          </Table.Td>
+                          <Table.Td>{getLabel(contentTypeLabels, item.type, item.type)}</Table.Td>
+                          <Table.Td>
+                            <Text lineClamp={1} size="sm">
+                              {item.navigationLabel || "未归属导航"}
+                            </Text>
+                          </Table.Td>
+                          <Table.Td>
+                            <Text c={item.status === "published" ? "teal.7" : "gray.6"} fw={600} size="sm">
+                              {getLabel(statusLabels, item.status, item.status)}
+                            </Text>
+                          </Table.Td>
+                          <Table.Td>
+                            <Text size="sm">{formatDateTime(item.updatedAt)}</Text>
+                          </Table.Td>
+                          <Table.Td>
+                            <Group className="admin-content-actions" gap={4} wrap="nowrap">
+                              <ActionIcon aria-label="编辑内容" color="blue" onClick={() => editContent(item.id)} variant="subtle">
+                                <IconEdit size={15} />
+                              </ActionIcon>
+                              <ActionIcon
+                                aria-label="预览内容"
+                                color="gray"
+                                component="a"
+                                href={getPublicContentHref(item, navigationFlat)}
+                                rel="noreferrer"
+                                target="_blank"
+                                variant="subtle"
+                              >
+                                <IconEye size={15} />
+                              </ActionIcon>
+                              <ActionIcon aria-label="删除内容" color="red" onClick={() => handleDelete(item.id, item.title)} variant="subtle">
+                                <IconTrash size={15} />
+                              </ActionIcon>
+                            </Group>
+                          </Table.Td>
+                        </Table.Tr>
+                      ))
+                    ) : (
+                      <Table.Tr>
+                        <Table.Td colSpan={6}>
+                          <div className="admin-content-empty admin-content-empty--table">
+                            <Text fw={600}>没有匹配内容</Text>
+                            <Text c="dimmed" size="sm">
+                              可以切换筛选条件，或者直接创建一条新内容。
+                            </Text>
+                          </div>
+                        </Table.Td>
+                      </Table.Tr>
+                    )}
+                  </Table.Tbody>
+                </Table>
+              </ScrollArea>
+            </div>
 
-      {!loading && visibleContents.length > 0 ? (
-        <SimplePagination
-          currentPage={currentPage}
-          onChange={setPage}
-          totalPages={totalPages}
-          variant="admin"
-        />
-      ) : null}
+            <div className="admin-content-table-footer">
+              {!loading && visibleContents.length > 0 ? (
+                <SimplePagination currentPage={currentPage} onChange={setPage} totalPages={totalPages} variant="admin" />
+              ) : null}
+            </div>
+          </div>
+        </Paper>
+      </section>
 
       <Drawer
-        className="admin-drawer"
+        className="admin-drawer admin-drawer--compact admin-drawer--workspace"
         onClose={() => setDrawerOpened(false)}
         opened={drawerOpened}
-        padding="lg"
+        padding={0}
+        position="right"
         size="72%"
         title={form.id ? `编辑内容 #${form.id}` : "新建内容"}
       >
-        <form onSubmit={handleSubmit}>
-          <Stack className="admin-detail-shell admin-detail-shell--minimal" gap="lg">
-            <div className="admin-detail-header">
-              <div>
-                <Text c="dimmed" size="xs">
-                  内容详情
-                </Text>
-                <Text fw={700} size="lg">
-                  {form.title || "未命名内容"}
-                </Text>
-              </div>
-
-              <Group gap="lg">
-                <Text className="admin-meta-text" size="sm">
-                  类型：{getLabel(contentTypeLabels, form.type, form.type)}
-                </Text>
-                <Text c="dimmed" size="sm">
-                  状态：{getLabel(statusLabels, form.status, form.status)}
-                </Text>
-                {form.id ? (
-                  <Text c="dimmed" size="sm">
-                    ID：{form.id}
-                  </Text>
-                ) : null}
-              </Group>
+        <form className="admin-content-editor admin-content-editor--drawer" onSubmit={handleSubmit}>
+          <div className="admin-content-editor-head admin-content-editor-head--minimal">
+            <div className="admin-content-editor-heading">
+              <Text className="admin-content-kicker">Editor</Text>
+              <Text className="admin-content-editor-title">{form.title || "未命名内容"}</Text>
+              <Text className="admin-content-editor-note">
+                {form.id ? `正在编辑内容 #${form.id}` : "当前为新建草稿，保存后会生成正式内容。"}
+              </Text>
             </div>
 
-            <Divider />
-
-            <div className="admin-detail-section">
-              <Text className="admin-section-title">基础信息</Text>
-
-              <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md" spacing="md">
-                <Select
-                  comboboxProps={{ withinPortal: false }}
-                  data={(meta?.contentTypes || []).map((item) => ({
-                    value: item,
-                    label: getLabel(contentTypeLabels, item, item)
-                  }))}
-                  label="内容类型"
-                  onChange={handleTypeChange}
-                  value={form.type}
-                />
-                <Select
-                  comboboxProps={{ withinPortal: false }}
-                  data={navigationOptions}
-                  label="所属导航"
-                  nothingFoundMessage="当前类型暂无可用导航"
-                  onChange={handleNavigationChange}
-                  placeholder="请选择所属导航"
-                  searchable
-                  value={form.navigationId ? String(form.navigationId) : ""}
-                />
-              </SimpleGrid>
-
-              <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md" spacing="md">
-                <Select
-                  comboboxProps={{ withinPortal: false }}
-                  data={(meta?.contentStatus || []).map((item) => ({
-                    value: item,
-                    label: getLabel(statusLabels, item, item)
-                  }))}
-                  label="状态"
-                  onChange={(value) => setForm((current) => ({ ...current, status: value || "published" }))}
-                  value={form.status}
-                />
-                <Text className="admin-form-section-note">
-                  模板会根据内容类型自动匹配：
-                  {recommendedTemplateCode === "panorama-list" ? " 当前使用全景列表模板。" : " 当前使用通用详情模板。"}
-                </Text>
-              </SimpleGrid>
-
-              <Stack gap="md" mt="md">
-                <TextInput
-                  label="标题"
-                  onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
-                  value={form.title}
-                />
-                <TextInput
-                  label="副标题"
-                  onChange={(event) => setForm((current) => ({ ...current, subtitle: event.target.value }))}
-                  value={form.subtitle}
-                />
-                <Textarea
-                  label="摘要"
-                  minRows={4}
-                  onChange={(event) => setForm((current) => ({ ...current, summary: event.target.value }))}
-                  value={form.summary}
-                />
-              </Stack>
-            </div>
-
-            <Divider />
-
-            <div className="admin-detail-section">
-              <Text className="admin-section-title">图片与分发</Text>
-
-              <div className="admin-media-layout">
-                <Stack className="admin-media-fields" gap="md">
-                  <TextInput
-                    label="封面图地址"
-                    onChange={(event) => setCoverImage(event.target.value)}
-                    value={form.coverUrl}
-                  />
-
-                  <Group gap="sm">
-                    <FileButton accept="image/*" onChange={(file) => file && handleImageUpload(file)}>
-                      {(props) => (
-                        <Button {...props} leftSection={<IconPhotoUp size={16} />} variant="default">
-                          上传封面图
-                        </Button>
-                      )}
-                    </FileButton>
-
-                    {effectiveCoverUrl ? (
-                      <Button onClick={() => setCoverImage("")} variant="subtle">
-                        清空封面
-                      </Button>
-                    ) : null}
-                  </Group>
-
-                  <Text className="admin-form-section-note">
-                    列表缩略图与详情封面共用同一张图。若未单独上传，将自动读取正文中的第一张图片作为封面。
-                  </Text>
-
-                  <TextInput
-                    label="外链地址（全景内容可用）"
-                    onChange={(event) => setForm((current) => ({ ...current, externalUrl: event.target.value }))}
-                    value={form.externalUrl}
-                  />
-
-                  <TagsInput
-                    comboboxProps={{ withinPortal: false }}
-                    label="标签"
-                    onChange={(value) => setForm((current) => ({ ...current, tags: value }))}
-                    placeholder="输入标签后回车"
-                    value={form.tags}
-                  />
-                </Stack>
-
-                <Stack className="admin-media-preview-panel" gap="sm">
-                  <Text className="admin-section-subtitle">封面预览</Text>
-                  <AspectRatio className="admin-content-preview admin-content-preview--compact" ratio={4 / 3}>
-                    {effectiveCoverUrl ? (
-                      <Image alt={form.title || "封面图"} src={effectiveCoverUrl} />
-                    ) : (
-                      <div className="admin-image-placeholder">未上传封面时将自动读取正文首图</div>
-                    )}
-                  </AspectRatio>
-                  <Text c="dimmed" size="xs">
-                    封面会以铺满裁剪的方式适配卡片与详情页头图。
-                  </Text>
-                </Stack>
-              </div>
-
-              <SimpleGrid cols={{ base: 1, sm: 2 }} mt="lg" spacing="md">
-                <NumberInput
-                  label="排序"
-                  min={0}
-                  onChange={(value) => setForm((current) => ({ ...current, sortOrder: Number(value) || 0 }))}
-                  value={form.sortOrder}
-                />
-                <Text className="admin-form-section-note">
-                  强调色会根据所属导航自动匹配；开启首页推荐后，系统也会自动同步到对应首页板块。
-                </Text>
-              </SimpleGrid>
-
-              <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md" spacing="md">
-                <Switch
-                  checked={form.isPinned}
-                  label="置顶内容"
-                  onChange={(event) => {
-                    const { checked } = event.currentTarget;
-                    setForm((current) => ({ ...current, isPinned: checked }));
-                  }}
-                />
-                <Switch
-                  checked={form.isRecommended}
-                  label="推荐到首页"
-                  description={
-                    recommendedHomeSection
-                      ? `开启后将自动同步到 ${getLabel(homeSectionLabels, recommendedHomeSection, "首页推荐区")}`
-                      : "开启后将自动同步到对应首页板块"
-                  }
-                  onChange={(event) => {
-                    const { checked } = event.currentTarget;
-                    setForm((current) => ({
-                      ...current,
-                      isRecommended: checked,
-                      homeSection: checked ? recommendedHomeSection : ""
-                    }));
-                  }}
-                />
-              </SimpleGrid>
-            </div>
-
-            <Divider />
-
-            <div className="admin-detail-section">
-              <Text className="admin-section-title">富文本正文</Text>
-              <div className="admin-editor-block">
-                <RichTextEditor
-                  onChange={(value) => setForm((current) => ({ ...current, bodyHtml: value }))}
-                  value={form.bodyHtml}
-                />
-              </div>
-            </div>
-
-            <Group justify="space-between">
-              <div>
-                {form.id ? (
-                  <Button
-                    color="red"
-                    leftSection={<IconTrash size={16} />}
-                    onClick={() => handleDelete(form.id, form.title)}
-                    variant="light"
-                  >
-                    删除当前内容
-                  </Button>
-                ) : null}
-              </div>
-
-              <Group gap="sm">
-                <Button onClick={() => setDrawerOpened(false)} variant="default">
-                  取消
-                </Button>
-                <Button loading={saving} type="submit">
-                  {form.id ? "保存内容" : "创建内容"}
-                </Button>
-              </Group>
+            <Group gap="xs">
+              {form.id ? (
+                <ActionIcon
+                  aria-label="预览内容"
+                  color="gray"
+                  component="a"
+                  href={getPublicContentHref({ ...form, id: form.id }, navigationFlat)}
+                  rel="noreferrer"
+                  target="_blank"
+                  variant="default"
+                >
+                  <IconEye size={16} />
+                </ActionIcon>
+              ) : null}
+              {form.id ? (
+                <ActionIcon aria-label="删除内容" color="red" onClick={() => handleDelete(form.id, form.title)} variant="light">
+                  <IconTrash size={16} />
+                </ActionIcon>
+              ) : null}
             </Group>
-          </Stack>
+          </div>
+
+          <div className="admin-content-editor-meta admin-content-editor-meta--minimal">
+            <div className="admin-content-editor-chip">
+              <span>状态</span>
+              <strong>{getLabel(statusLabels, form.status, form.status)}</strong>
+            </div>
+            <div className="admin-content-editor-chip">
+              <span>模板</span>
+              <strong>{recommendedTemplateCode === "panorama-list" ? "全景列表" : "通用详情"}</strong>
+            </div>
+            <div className="admin-content-editor-chip admin-content-editor-chip--accent">
+              <IconSparkles size={14} />
+              <strong>
+                {form.isRecommended
+                  ? getLabel(homeSectionLabels, recommendedHomeSection, "首页推荐区")
+                  : "未推荐到首页"}
+              </strong>
+            </div>
+          </div>
+
+          <div className="admin-content-editor-shell">
+            <aside className="admin-content-editor-sidebar">
+              <div className="admin-content-editor-sidebar-head">
+                <Text className="admin-content-kicker">Workflow</Text>
+                <Text className="admin-content-editor-sidebar-title">编辑流程</Text>
+              </div>
+
+              <div className="admin-content-editor-nav" role="tablist">
+                {editorSections.map((section) => (
+                  <button
+                    className={`admin-content-editor-nav-item ${editorSection === section.value ? "is-active" : ""}`}
+                    key={section.value}
+                    onClick={() => setEditorSection(section.value)}
+                    type="button"
+                  >
+                    <span className="admin-content-editor-nav-label">{section.label}</span>
+                    <span className="admin-content-editor-nav-note">{section.description}</span>
+                  </button>
+                ))}
+              </div>
+            </aside>
+
+            <div className={`admin-content-editor-panel ${editorSection === "body" ? "admin-content-editor-panel--body" : ""}`}>
+              <div className={`admin-content-editor-panel-head ${editorSection === "body" ? "admin-content-editor-panel-head--body" : ""}`}>
+                <div>
+                  <Text className="admin-content-kicker">Section</Text>
+                  <Text className="admin-content-editor-panel-title">{currentEditorSection.label}</Text>
+                </div>
+                <Text className="admin-content-editor-panel-note">{currentEditorSection.description}</Text>
+              </div>
+
+              <ScrollArea
+                className={`admin-content-editor-scroll ${editorSection === "body" ? "admin-content-editor-scroll--body" : ""}`}
+                offsetScrollbars
+                scrollbarSize={6}
+              >
+                <Stack className={`admin-content-editor-body ${editorSection === "body" ? "admin-content-editor-body--body" : ""}`} gap="lg">
+                  {editorSection === "basic" ? (
+                    <section className="admin-content-section admin-content-section--minimal">
+                      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                        <Select
+                          comboboxProps={{ withinPortal: false }}
+                          data={(meta?.contentTypes || []).map((item) => ({
+                            value: item,
+                            label: getLabel(contentTypeLabels, item, item)
+                          }))}
+                          label="内容类型"
+                          onChange={handleTypeChange}
+                          value={form.type}
+                        />
+                        <Select
+                          comboboxProps={{ withinPortal: false }}
+                          data={navigationOptions}
+                          label="所属导航"
+                          nothingFoundMessage="当前类型暂无可用导航"
+                          onChange={handleNavigationChange}
+                          placeholder="请选择所属导航"
+                          searchable
+                          value={form.navigationId ? String(form.navigationId) : ""}
+                        />
+                      </SimpleGrid>
+
+                      <TextInput label="标题" onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} value={form.title} />
+                      <TextInput label="副标题" onChange={(event) => setForm((current) => ({ ...current, subtitle: event.target.value }))} value={form.subtitle} />
+                      <Textarea label="摘要" minRows={4} onChange={(event) => setForm((current) => ({ ...current, summary: event.target.value }))} value={form.summary} />
+
+                      <div className="admin-content-section-divider" />
+
+                      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                        <TextInput label="封面图地址" onChange={(event) => setCoverImage(event.target.value)} value={form.coverUrl} />
+                        <TextInput
+                          label="外链地址（全景内容可用）"
+                          onChange={(event) => setForm((current) => ({ ...current, externalUrl: event.target.value }))}
+                          value={form.externalUrl}
+                        />
+                      </SimpleGrid>
+
+                      <Group gap="sm">
+                        <FileButton accept="image/*" onChange={(file) => file && handleImageUpload(file)}>
+                          {(props) => (
+                            <Button {...props} leftSection={<IconPhotoUp size={16} />} variant="default">
+                              上传封面图
+                            </Button>
+                          )}
+                        </FileButton>
+                        {effectiveCoverUrl ? (
+                          <Button onClick={() => setCoverImage("")} variant="subtle">
+                            清空封面
+                          </Button>
+                        ) : null}
+                      </Group>
+
+                      <TagsInput
+                        comboboxProps={{ withinPortal: false }}
+                        label="标签"
+                        onChange={(value) => setForm((current) => ({ ...current, tags: value }))}
+                        placeholder="输入标签后回车"
+                        value={form.tags}
+                      />
+                    </section>
+                  ) : null}
+
+                  {editorSection === "body" ? (
+                    <section className="admin-content-section admin-content-section--body admin-content-section--minimal admin-content-section--editor-focus">
+                      <div className="admin-content-editor-modebar admin-content-editor-modebar--body">
+                        <div>
+                          <Text className="admin-content-kicker">Writing</Text>
+                          <Text className="admin-content-editor-modebar-note">正文编辑区已扩展为当前工作流的主画布。</Text>
+                        </div>
+                      </div>
+                      <div className="admin-editor-block admin-editor-block--embedded admin-editor-block--viewport">
+                        <RichTextEditor compact fillHeight onChange={(value) => setForm((current) => ({ ...current, bodyHtml: value }))} value={form.bodyHtml} />
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {editorSection === "publish" ? (
+                    <section className="admin-content-section admin-content-section--minimal">
+                      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                        <Select
+                          comboboxProps={{ withinPortal: false }}
+                          data={(meta?.contentStatus || []).map((item) => ({
+                            value: item,
+                            label: getLabel(statusLabels, item, item)
+                          }))}
+                          label="状态"
+                          onChange={(value) => setForm((current) => ({ ...current, status: value || "published" }))}
+                          value={form.status}
+                        />
+                        <NumberInput
+                          label="排序"
+                          min={0}
+                          onChange={(value) => setForm((current) => ({ ...current, sortOrder: Number(value) || 0 }))}
+                          value={form.sortOrder}
+                        />
+                      </SimpleGrid>
+
+                      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                        <Switch
+                          checked={form.isPinned}
+                          label="置顶内容"
+                          onChange={(event) => {
+                            const { checked } = event.currentTarget;
+                            setForm((current) => ({ ...current, isPinned: checked }));
+                          }}
+                        />
+                        <Switch
+                          checked={form.isRecommended}
+                          label="推荐到首页"
+                          description={
+                            recommendedHomeSection
+                              ? `开启后将自动同步到 ${getLabel(homeSectionLabels, recommendedHomeSection, "首页推荐区")}`
+                              : "开启后将自动同步到对应首页板块"
+                          }
+                          onChange={(event) => {
+                            const { checked } = event.currentTarget;
+                            setForm((current) => ({
+                              ...current,
+                              isRecommended: checked,
+                              homeSection: checked ? recommendedHomeSection : ""
+                            }));
+                          }}
+                        />
+                      </SimpleGrid>
+                    </section>
+                  ) : null}
+                </Stack>
+              </ScrollArea>
+            </div>
+          </div>
+
+          <Group className="admin-content-editor-footer" justify="space-between">
+            <Text className="admin-form-section-note">保持操作收敛，主要编辑流程集中在单个抽屉中完成。</Text>
+            <Group gap="sm">
+              <Button onClick={() => setDrawerOpened(false)} variant="default">
+                取消
+              </Button>
+              <Button loading={saving} type="submit">
+                {form.id ? "保存内容" : "创建内容"}
+              </Button>
+            </Group>
+          </Group>
         </form>
       </Drawer>
     </Stack>

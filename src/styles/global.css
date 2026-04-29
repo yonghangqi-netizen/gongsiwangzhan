@@ -107,7 +107,9 @@ img {
   display: block;
   width: auto;
   max-width: 128px;
-  height: 30px;
+  height: 50px;
+  margin-left: 30px;
+  margin-top: 5px;
   object-fit: contain;
 }
 
@@ -1021,6 +1023,27 @@ img {
   margin-left: auto;
 }
 
+.share-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(230, 236, 245, 0.78);
+  cursor: pointer;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+.share-chip:hover {
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.share-chip.is-copied {
+  color: #9ef3ca;
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -1602,6 +1625,12 @@ img {
   color: #ffd48f;
 }
 
+.detail-tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .detail-list {
   display: grid;
   gap: 14px;
@@ -1637,6 +1666,92 @@ img {
 
 .detail-related-header {
   margin-bottom: 22px;
+}
+
+.detail-cta {
+  margin-top: 32px;
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015)),
+    rgba(7, 12, 22, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.detail-cta-copy {
+  display: grid;
+  gap: 10px;
+}
+
+.detail-cta-copy p {
+  margin: 0;
+}
+
+.detail-cta-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.8vw, 2rem);
+  line-height: 1.18;
+}
+
+.detail-cta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.detail-contact-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.detail-contact-card:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.detail-contact-card .section-icon {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.detail-contact-card strong,
+.detail-contact-card span {
+  display: block;
+}
+
+.detail-contact-card strong {
+  margin-bottom: 4px;
+  font-size: 0.96rem;
+}
+
+.detail-contact-card span {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.detail-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.detail-cta-actions .button-secondary {
+  gap: 8px;
+}
+
+.detail-related-empty {
+  margin-top: 18px;
+  color: var(--muted);
+  text-align: center;
 }
 
 .article-body {

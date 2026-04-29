@@ -22,7 +22,7 @@ export function verifyPassword(password, storedValue) {
 
 export function signAdminToken(payload) {
   return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: "7d"
+    expiresIn: "24h"
   });
 }
 

@@ -41,7 +41,7 @@ function toHtml(source, mode) {
   return mode === "html" ? text : String(marked.parse(text));
 }
 
-export default function RichTextEditor({ value, onChange }) {
+export default function RichTextEditor({ value, onChange, compact = false, fillHeight = false }) {
   const [opened, setOpened] = useState(false);
   const [sourceMode, setSourceMode] = useState("html");
   const [sourceValue, setSourceValue] = useState("");
@@ -101,11 +101,14 @@ export default function RichTextEditor({ value, onChange }) {
 
   return (
     <>
-      <Stack gap={10}>
-        <Group className="admin-rich-editor-sourcebar" justify="space-between">
-          <Group gap="xs">
+      <Stack gap={compact ? 8 : 10} h={fillHeight ? "100%" : undefined}>
+        <Group
+          className={`admin-rich-editor-sourcebar ${compact ? "admin-rich-editor-sourcebar--compact" : ""}`}
+          justify="space-between"
+        >
+          <Group gap={compact ? 6 : "xs"}>
             <Button
-              leftSection={<IconCode size={14} />}
+              leftSection={<IconCode size={compact ? 13 : 14} />}
               onClick={() => openSourceModal("html")}
               size="xs"
               variant="default"
@@ -113,7 +116,7 @@ export default function RichTextEditor({ value, onChange }) {
               HTML
             </Button>
             <Button
-              leftSection={<IconMarkdown size={14} />}
+              leftSection={<IconMarkdown size={compact ? 13 : 14} />}
               onClick={() => openSourceModal("markdown")}
               size="xs"
               variant="default"
@@ -127,7 +130,7 @@ export default function RichTextEditor({ value, onChange }) {
               {(props) => (
                 <Button
                   {...props}
-                  leftSection={<IconFileImport size={14} />}
+                  leftSection={<IconFileImport size={compact ? 13 : 14} />}
                   size="xs"
                   variant="default"
                 >
@@ -137,23 +140,28 @@ export default function RichTextEditor({ value, onChange }) {
             </FileButton>
           </Group>
 
-          <Text className="admin-rich-editor-note" size="xs">
-            支持 HTML 代码、Markdown 粘贴，以及 `.md` / `.html` 文件导入。
-          </Text>
+          {!compact ? (
+            <Text className="admin-rich-editor-note" size="xs">
+              支持 HTML 代码、Markdown 粘贴，以及 `.md` / `.html` 文件导入。
+            </Text>
+          ) : null}
         </Group>
 
-        <MantineRichTextEditor className="admin-rich-editor" editor={editor}>
-          <MantineRichTextEditor.Toolbar sticky stickyOffset={96}>
+        <MantineRichTextEditor
+          className={`admin-rich-editor ${compact ? "admin-rich-editor--compact" : ""} ${fillHeight ? "admin-rich-editor--fill" : ""}`}
+          editor={editor}
+        >
+          <MantineRichTextEditor.Toolbar sticky stickyOffset={compact ? 84 : 96}>
             <MantineRichTextEditor.ControlsGroup>
               <MantineRichTextEditor.Bold />
               <MantineRichTextEditor.Italic />
-              <MantineRichTextEditor.Strikethrough />
+              {!compact ? <MantineRichTextEditor.Strikethrough /> : null}
               <MantineRichTextEditor.ClearFormatting />
             </MantineRichTextEditor.ControlsGroup>
 
             <MantineRichTextEditor.ControlsGroup>
               <MantineRichTextEditor.H2 />
-              <MantineRichTextEditor.H3 />
+              {!compact ? <MantineRichTextEditor.H3 /> : null}
               <MantineRichTextEditor.Blockquote />
             </MantineRichTextEditor.ControlsGroup>
 
