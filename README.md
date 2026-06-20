@@ -188,6 +188,141 @@ web/dist
 npm run start
 ```
 
+## 宝塔部署（仅上传 api 目录）
+
+当前项目已经支持把 `api/` 目录单独作为部署包上传到宝塔，无需再上传整个仓库。
+
+部署包内应包含：
+
+- `server/`
+- `dist/`
+- `public/`
+- `tmp/`
+- `package.json`
+- `package-lock.json`
+- `ecosystem.config.cjs`
+
+Express 会同时提供：
+
+- 前台站点：`/`
+- 后台管理：`/admin/*`
+- API：`/api/*`
+- 媒体资源：`/media/*`
+
+### 1. 宝塔环境建议
+
+建议安装：
+
+- Nginx
+- Node.js 18+（建议 20 LTS）
+- PM2（可在 Node 面板安装）
+
+### 2. 上传目录
+
+将 `api/` 目录内的文件上传到宝塔站点目录，例如：
+
+```txt
+/www/wwwroot/lingpai-cms
+```
+
+上传后站点目录应直接看到：
+
+```txt
+server/
+dist/
+public/
+tmp/
+package.json
+package-lock.json
+ecosystem.config.cjs
+```
+
+### 3. 安装依赖
+
+进入站点目录执行：
+
+```bash
+npm install
+```
+
+### 4. 初始化数据库
+
+如果是首次部署且 `tmp/site-admin.sqlite` 不存在，执行：
+
+```bash
+npm run db:init
+```
+
+数据库默认位置：
+
+```txt
+tmp/site-admin.sqlite
+```
+
+### 5. 配置 PM2 / 环境变量
+
+当前服务端使用以下环境变量：
+
+- `PORT`：Node 服务端口，默认 `3000`
+- `ADMIN_JWT_SECRET`：后台登录 JWT 密钥，生产环境必须修改
+
+`api/` 目录中已提供独立部署可用的 PM2 配置文件：
+
+```txt
+ecosystem.config.cjs
+```
+
+### 6. 启动服务
+
+在站点目录执行：
+
+```bash
+pm2 start ecosystem.config.cjs
+pm2 save
+```
+
+如需重启：
+
+```bash
+pm2 restart lingpai-cms-api
+```
+
+### 7. 宝塔 / Nginx 反向代理
+
+将站点请求反向代理到：
+
+```txt
+127.0.0.1:3000
+```
+
+可参考：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+### 8. 部署后的访问路径
+
+部署成功后：
+
+- 官网首页：`https://your-domain.com/`
+- 后台登录：`https://your-domain.com/admin/login`
+- 健康检查：`https://your-domain.com/api/health`
+
+### 9. 生产环境注意事项
+
+- 必须修改默认后台密码
+- 必须修改 `ADMIN_JWT_SECRET`
+- 建议定期备份 `tmp/site-admin.sqlite`
+- 建议定期备份 `public/media/uploads`
+- 如果后续要做多机部署或高并发，再把 SQLite 升级为 MySQL
+
 ## 当前已提供的 API
 
 公共 API：

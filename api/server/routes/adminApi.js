@@ -30,7 +30,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const apiDir = path.resolve(__dirname, "../..");
 const repoDir = path.resolve(apiDir, "..");
-const uploadDir = path.join(repoDir, "web", "public", "media", "uploads");
+const standaloneUploadDir = path.join(apiDir, "public", "media", "uploads");
+const repoUploadDir = path.join(repoDir, "web", "public", "media", "uploads");
+const uploadDir = fs.existsSync(path.join(apiDir, "public")) || !fs.existsSync(path.join(repoDir, "web", "public"))
+  ? standaloneUploadDir
+  : repoUploadDir;
 
 fs.mkdirSync(uploadDir, { recursive: true });
 

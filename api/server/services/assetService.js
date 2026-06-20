@@ -6,7 +6,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const apiDir = path.resolve(__dirname, "../..");
 const repoDir = path.resolve(apiDir, "..");
-const bannerDir = path.join(repoDir, "web", "public", "media", "demo", "banners");
+const standaloneBannerDir = path.join(apiDir, "public", "media", "demo", "banners");
+const repoBannerDir = path.join(repoDir, "web", "public", "media", "demo", "banners");
+const bannerDir = fs.existsSync(path.join(apiDir, "public")) || !fs.existsSync(path.join(repoDir, "web", "public"))
+  ? standaloneBannerDir
+  : repoBannerDir;
 
 async function downloadFile(sourceUrl, destinationPath) {
   const response = await fetch(sourceUrl);

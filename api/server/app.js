@@ -11,8 +11,16 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const apiDir = path.resolve(__dirname, "..");
 const repoDir = path.resolve(apiDir, "..");
-const distDir = path.join(repoDir, "web", "dist");
-const publicDir = path.join(repoDir, "web", "public");
+const standaloneDistDir = path.join(apiDir, "dist");
+const standalonePublicDir = path.join(apiDir, "public");
+const repoDistDir = path.join(repoDir, "web", "dist");
+const repoPublicDir = path.join(repoDir, "web", "public");
+const distDir = fs.existsSync(standaloneDistDir) || !fs.existsSync(repoDistDir)
+  ? standaloneDistDir
+  : repoDistDir;
+const publicDir = fs.existsSync(standalonePublicDir) || !fs.existsSync(repoPublicDir)
+  ? standalonePublicDir
+  : repoPublicDir;
 
 export async function createServer() {
   await initializeDatabase();
@@ -49,7 +57,7 @@ export async function createServer() {
   } else {
     app.get("/", (_req, res) => {
       res.type("text/plain").send(
-        "Production build not found. Run `npm run build` or use `npm run dev` for development."
+        "Production build not found. Upload api/dist or run the web build first."
       );
     });
   }
